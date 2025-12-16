@@ -22,3 +22,11 @@ public:
     virtual const char * what() const noexcept;
 };
 
+class SemanticError : public std::logic_error {
+    std::string message_;
+public:
+    SemanticError(const char* const message) noexcept;
+    SemanticError(const std::string& message) noexcept;
+
+    virtual const char * what() const noexcept;
+};

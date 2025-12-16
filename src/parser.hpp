@@ -1,9 +1,19 @@
 #pragma once
 #include <vector>
 #include <string>
+#include <unordered_map>
+#include <memory>
 
 #include "scanner.hpp"
 #include "exceptions.hpp"
+
+/*
+    Парсер/распознаватель(синтаксический анализатор) - 
+рекурсивный нисходящий предикативный распознаватель, 
+принимающий поток токенов и разбирающий его в соответствии
+с заданной грамматикой. Каждому нетерминалу вашей 
+грамматики должна соответствовать отдельная функция разбора. 
+*/
 
 /* Грамматика:
 1) <for_loop> ::= for <brace_expr> <for_loop> 'print(' <print_expr> ')'
@@ -40,32 +50,42 @@
 21) <print_tail> ::= ε
 */
 
-class Parser {
+
+class Analyzer {
 private:
     std::vector<Token> tokens_;
     size_t pos_;
-
+    std::unordered_map<std::string, int> variables_; 
 
 public:
-    Parser(const std::vector<Token>& tokens);
+    Analyzer(const std::vector<Token>& tokens);
     
     void parse();
+
+    void printVariables() const;
 
 private:
     const Token& current() const;
     bool check(TokenType type) const;
     void match(TokenType type);
 
+    int getVariable(const std::string& name);
+    void setVariable(const std::string& name, int value);
+
     void for_loop();
     void brace_expr();
     void init_expr();
+
     void assignment_tail();
     void assignment();
-    void operand();
-    void cond_expr();
-    void simple_cond();
+    int operand();
+
+    bool cond_expr();
+    bool simple_cond();
+
     void incr_decr_expr();
-    void incr_decr_operator();
+    void incr_decr_operator(const std::string& varName);
+
     void print_expr();
-    void print_tail();
+    void print_tail(const std::string& varName);
 };

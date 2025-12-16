@@ -9,13 +9,17 @@ add_library(parser
     parser.hpp
 )
 
+add_library(ast
+    ast.cpp
+    ast.hpp
+)
+
 add_library(custom_exceptions
     exceptions.cpp
     exceptions.hpp
 )
 
 add_executable(transpiler main.cpp)
-
 
 target_link_libraries(transpiler PRIVATE
     scanner

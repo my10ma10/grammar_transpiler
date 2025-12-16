@@ -20,8 +20,9 @@ int main() {
         // }
         // std::cout << std::endl;
 
-        Parser parser(tokens);
+        Analyzer parser(tokens);
         parser.parse();
+        parser.printVariables();
 
     }
     catch (ScannerError& ex) {
@@ -30,9 +31,12 @@ int main() {
     catch (ParserError& ex) {
         std::clog << "Синтаксическая ошибка: " << ex.what() << std::endl;
     }
-    catch (std::invalid_argument& ex) {}
+    catch (SemanticError& ex) {
+        std::clog << "Семантическая ошибка: " << ex.what() << std::endl;
+    }
     return 0;
 }
+
 
 std::shared_ptr<std::istream> chooseInputStream() {
     std::cout   << "Выберите поток ввода лексем\n" 
