@@ -1,7 +1,10 @@
 #pragma once
 #include <iostream>
+#include <cctype>
+#include <optional>
 #include <fstream>
 #include <string>
+#include <vector>
 
 /*
     Сканер(лексический анализатор), превращающий поток лексем 
@@ -14,11 +17,20 @@
 */
 
 enum class TokenType {
-    I = 0,
-    END
-    
+    VAR = 0,    // var_name 0
+    NUM,        // 10       1
+    LPAREN,     // (        2
+    RPAREN,     // )        3
+    SEMICOLON,  // ;        4
+    ASSIGN,     // =        5
+    INCR,       // ++       6
+    DECR,       // --       7
+    COMPAR,     // <        8
+    FOR,        // for      9
+    PRINT,      // PRINT    10
+    COMMA,
+    END         // $        11
 };
-
 
 enum class StreamChoice {
     UNEXP = 0, FILE = 1, CIN = 2
@@ -29,14 +41,13 @@ std::istream& operator>>(std::istream& is, StreamChoice& ch);
 struct Token {
     TokenType type;
     std::string lexeme;
-    int value;
+    std::optional<int> value;
 
     Token(TokenType t, const std::string& l, int v = 0);
 };
 
 
 class Scanner {
-    std::string str_;
     std::istream& stream_;
 
 public:
@@ -45,12 +56,15 @@ public:
     Scanner(const Scanner& other) = default;
     Scanner& operator=(const Scanner& other) = default;
 
-    std::string processTokens();
+    std::vector<Token> processTokens();
 
-
+    bool advance(char& ch);
+    int getStreamPeek();
 
 
 private: 
-
+    bool processIncrDecrOperator(
+        std::vector<Token>& tokens, char& ch, char symbol
+    );
 
 };
