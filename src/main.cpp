@@ -1,4 +1,7 @@
 #include "scanner.hpp"
+#include "parser.hpp"
+#include "exceptions.hpp"
+
 #include <memory>
 #include <limits>
 
@@ -10,12 +13,24 @@ int main() {
         Scanner scanner(*stream);
 
         auto tokens = scanner.processTokens();
-        std::cout << "Полученные токены: " << tokens << std::endl;
+
+        // std::cout << "Получены токены: \n";
+        // for (auto& token : tokens) {
+        //     std::cout << static_cast<int>(token.type) << ": " << token.lexeme << "\n";
+        // }
+        // std::cout << std::endl;
+
+        Parser parser(tokens);
+        parser.parse();
 
     }
-    catch (std::exception& ex) {
-        std::clog << ex.what() << std::endl;
+    catch (ScannerError& ex) {
+        std::clog << "Ошибка сканера: " << ex.what() << std::endl;
+    }    
+    catch (ParserError& ex) {
+        std::clog << "Синтаксическая ошибка: " << ex.what() << std::endl;
     }
+    catch (std::invalid_argument& ex) {}
     return 0;
 }
 
@@ -23,9 +38,7 @@ std::shared_ptr<std::istream> chooseInputStream() {
     std::cout   << "Выберите поток ввода лексем\n" 
                 << "1. Файл\n" 
                 << "2. Стандартный поток ввода (одна строка)\n";
-    
                 
-    Scanner scanner;
 
     StreamChoice choice = StreamChoice::UNEXP;
     std::cin >> choice;
