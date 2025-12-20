@@ -51,11 +51,16 @@ std::vector<Token> Scanner::processTokens() {
             else {
                 throw ScannerError("Не распознан тип токена");
             }
-
         }
 
-        if (std::isdigit(ch)) {
+        if (std::isdigit(ch) || (ch == '-' && std::isdigit(getStreamPeek()))) {
             std::string num;
+
+            if (ch == '-') {
+                num.push_back(ch);
+                advance(ch); 
+            }
+
             do {
                 num.push_back(ch);
             }

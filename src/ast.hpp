@@ -4,6 +4,7 @@
 #include <vector>
 #include <unordered_map>
 #include <optional>
+#include <variant>
 
 #include "symbol_table.hpp"
 #include "exceptions.hpp"
@@ -13,7 +14,7 @@ struct Node {
 };
 
 struct Expr : Node {
-    virtual int evaluate(SymbolTable& symbol) const = 0;
+    virtual std::variant<int, std::string> evaluate(SymbolTable& symbol) const = 0;
     virtual ~Expr();
 };
 
@@ -22,18 +23,23 @@ struct Stmt : Node {
     virtual ~Stmt();
 };
 
+struct EmptyExpr : Expr {
+    EmptyExpr() = default;
+    std::variant<int, std::string> evaluate(SymbolTable&) const override { return ""; }
+};
+
 struct NumberExpr : Expr {
     int value;
 
     NumberExpr(int v) : value(v) {}
-    int evaluate(SymbolTable&) const override { return value; }
+    std::variant<int, std::string> evaluate(SymbolTable&) const override { return value; }
 };
 
 struct VariableExpr : Expr {
     std::string name;
 
     VariableExpr(std::string n) : name(std::move(n)) {}
-    int evaluate(SymbolTable& symbol) const override;
+    std::variant<int, std::string> evaluate(SymbolTable& symbol) const override;
 };
 
 
@@ -47,7 +53,7 @@ struct CompareExpr : Expr {
                std::unique_ptr<Expr> r)
         : op(o), left(std::move(l)), right(std::move(r)) {}
 
-    int evaluate(SymbolTable& symbol) const override;
+    std::variant<int, std::string> evaluate(SymbolTable& symbol) const override;
 };
 
 
@@ -77,6 +83,7 @@ struct IncDecStmt : Stmt {
 
 struct PrintStmt : Stmt {
     std::unique_ptr<Expr> expr;
+
     PrintStmt(std::unique_ptr<Expr> e) : expr(std::move(e)) {}
     void execute(SymbolTable& symbol) const override;
 };

@@ -41,8 +41,9 @@ bool SemanticParser::check(TokenType type) const {
 void SemanticParser::match(TokenType type) {
     if (!check(type)) {
         throw ParserError("Ожидался токен типа " + 
-            std::to_string(static_cast<int>(type)) + ", получен " + 
-            std::to_string(static_cast<int>(current().type)));
+            g_tokenTypeNames[static_cast<int>(type)] + ", получен " + 
+            g_tokenTypeNames[static_cast<int>(current().type)]
+        );
     }
     pos_++;
 }
@@ -58,7 +59,8 @@ std::unique_ptr<Expr> SemanticParser::operand() {
         match(TokenType::NUM);
         return std::make_unique<NumberExpr>(value);
     }
-    throw ParserError("Ожидался операнд (VAR или NUM)");
+    return std::make_unique<EmptyExpr>();
+    // throw ParserError("Ожидался операнд (VAR или NUM)");
 }
 
 std::unique_ptr<AssignStmt> SemanticParser::assignment() {
@@ -213,10 +215,12 @@ std::unique_ptr<Stmt> SemanticParser::forLoopImpl() {
         body->stmts.push_back(std::move(nestedLoop));
     }
     
-    match(TokenType::PRINT);
-    match(TokenType::LPAREN);
-    body->stmts.push_back(printExpr());
-    match(TokenType::RPAREN);
+    while (check(TokenType::PRINT)) {
+        match(TokenType::PRINT);
+        match(TokenType::LPAREN);
+        body->stmts.push_back(printExpr());
+        match(TokenType::RPAREN);
+    }
     
     return std::make_unique<ForStmt>(
         std::move(init),

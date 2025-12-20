@@ -19,10 +19,14 @@ int main() {
         auto p_ast = parser.parse();
 
         Interpreter interpreter;
+        std::cout << "\nВывод программы: \n";
         interpreter.execute(p_ast.get());
         interpreter.printSymbolTable();
 
     }
+    catch (std::runtime_error& ex) {
+        std::cerr << "Ошибка выполнения: " << ex.what() << std::endl;
+    } 
     catch (ScannerError& ex) {
         std::cerr << "Ошибка сканера: " << ex.what() << std::endl;
     }    
@@ -32,9 +36,6 @@ int main() {
     catch (SemanticError& ex) {
         std::cerr << "Семантическая ошибка: " << ex.what() << std::endl;
     }
-    catch (std::runtime_error& ex) {
-        std::cerr << "Ошибка выполнения: " << ex.what() << std::endl;
-    } 
     catch (const std::exception& ex) {
         std::cerr << "Неизвестная ошибка: " << ex.what() << std::endl;
     }

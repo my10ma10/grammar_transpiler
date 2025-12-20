@@ -5,6 +5,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <array>
 
 /*
     Сканер(лексический анализатор), превращающий поток лексем 
@@ -28,8 +29,8 @@ enum class TokenType {
     COMPAR,     // <        8
     FOR,        // for      9
     PRINT,      // PRINT    10
-    COMMA,
-    END         // $        11
+    COMMA,      // ,        11
+    END         // $        12
 };
 
 enum class StreamChoice {
@@ -46,6 +47,21 @@ struct Token {
     Token(TokenType t, const std::string& l, int v = 0);
 };
 
+inline std::array<std::string, 13> g_tokenTypeNames = {
+    "VAR",       // 0
+    "NUM",       // 1  
+    "(",    // 2
+    ")",    // 3
+    ";", // 4
+    "=",    // 5
+    "++",      // 6
+    "--",      // 7
+    "<",    // 8
+    "for",       // 9
+    "print",     // 10
+    ",",     // 11
+    "END"        // 12
+};
 
 class Scanner {
     std::istream& stream_;

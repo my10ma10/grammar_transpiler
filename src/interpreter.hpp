@@ -8,8 +8,6 @@
 
 class Interpreter {
     SymbolTable symbolTable_;
-
-public:
     
 public:
     Interpreter() = default;

@@ -31,7 +31,7 @@ add_library(symbol_table
 
 add_executable(transpiler main.cpp)
 
-target_link_libraries(transpiler PRIVATE
+target_link_libraries(transpiler PUBLIC
     parser
     ast
     symbol_table
