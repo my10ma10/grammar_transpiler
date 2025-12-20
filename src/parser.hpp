@@ -6,9 +6,9 @@
 
 #include "scanner.hpp"
 #include "exceptions.hpp"
+#include "ast.hpp"
 
-/*
-    Парсер/распознаватель(синтаксический анализатор) - 
+/* Парсер/распознаватель(синтаксический анализатор):
 рекурсивный нисходящий предикативный распознаватель, 
 принимающий поток токенов и разбирающий его в соответствии
 с заданной грамматикой. Каждому нетерминалу вашей 
@@ -51,16 +51,16 @@
 */
 
 
-class Analyzer {
+class SemanticParser {
 private:
     std::vector<Token> tokens_;
     size_t pos_;
-    std::unordered_map<std::string, int> variables_; 
+    SymbolTable symbols_; 
 
 public:
-    Analyzer(const std::vector<Token>& tokens);
-    
-    void parse();
+    SemanticParser(const std::vector<Token>& tokens);
+
+    std::unique_ptr<Stmt> parse();
 
     void printVariables() const;
 
@@ -72,20 +72,27 @@ private:
     int getVariable(const std::string& name);
     void setVariable(const std::string& name, int value);
 
-    void for_loop();
-    void brace_expr();
-    void init_expr();
+    std::unique_ptr<Stmt> forLoop();
+    std::unique_ptr<Stmt> forLoopImpl();
 
-    void assignment_tail();
-    void assignment();
-    int operand();
+    void braceExpr(
+        std::unique_ptr<Stmt>& init,
+        std::unique_ptr<Expr>& cond,
+        std::unique_ptr<Stmt>& incr
+    );
 
-    bool cond_expr();
-    bool simple_cond();
+    std::unique_ptr<Stmt> initExpr();
 
-    void incr_decr_expr();
-    void incr_decr_operator(const std::string& varName);
+    void assignmentTail(std::vector<std::unique_ptr<Stmt>>& assignments);
+    std::unique_ptr<AssignStmt> assignment();
+    std::unique_ptr<Expr> operand();
 
-    void print_expr();
-    void print_tail(const std::string& varName);
+    std::unique_ptr<Expr> condExpr();
+    std::unique_ptr<Expr> simpleCond();
+
+    std::unique_ptr<Stmt> incrDecrExpr();
+    IncDecType incrDecrOperator();
+
+    std::unique_ptr<Stmt> printExpr();
+    void printTail(const std::string& varName);
 };

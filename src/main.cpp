@@ -1,6 +1,7 @@
 #include "scanner.hpp"
 #include "parser.hpp"
 #include "exceptions.hpp"
+#include "interpreter.hpp"
 
 #include <memory>
 #include <limits>
@@ -14,25 +15,28 @@ int main() {
 
         auto tokens = scanner.processTokens();
 
-        // std::cout << "Получены токены: \n";
-        // for (auto& token : tokens) {
-        //     std::cout << static_cast<int>(token.type) << ": " << token.lexeme << "\n";
-        // }
-        // std::cout << std::endl;
+        SemanticParser parser(tokens);
+        auto p_ast = parser.parse();
 
-        Analyzer parser(tokens);
-        parser.parse();
-        parser.printVariables();
+        Interpreter interpreter;
+        interpreter.execute(p_ast.get());
+        interpreter.printSymbolTable();
 
     }
     catch (ScannerError& ex) {
-        std::clog << "Ошибка сканера: " << ex.what() << std::endl;
+        std::cerr << "Ошибка сканера: " << ex.what() << std::endl;
     }    
     catch (ParserError& ex) {
-        std::clog << "Синтаксическая ошибка: " << ex.what() << std::endl;
+        std::cerr << "Синтаксическая ошибка: " << ex.what() << std::endl;
     }
     catch (SemanticError& ex) {
-        std::clog << "Семантическая ошибка: " << ex.what() << std::endl;
+        std::cerr << "Семантическая ошибка: " << ex.what() << std::endl;
+    }
+    catch (std::runtime_error& ex) {
+        std::cerr << "Ошибка выполнения: " << ex.what() << std::endl;
+    } 
+    catch (const std::exception& ex) {
+        std::cerr << "Неизвестная ошибка: " << ex.what() << std::endl;
     }
     return 0;
 }

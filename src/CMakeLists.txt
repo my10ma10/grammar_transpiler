@@ -10,8 +10,13 @@ add_library(parser
 )
 
 add_library(ast
-    ast.cpp
     ast.hpp
+    ast.cpp
+)
+
+add_library(interpreter
+    interpreter.hpp
+    interpreter.cpp
 )
 
 add_library(custom_exceptions
@@ -19,10 +24,18 @@ add_library(custom_exceptions
     exceptions.hpp
 )
 
+add_library(symbol_table
+    symbol_table.cpp
+    symbol_table.hpp
+)
+
 add_executable(transpiler main.cpp)
 
 target_link_libraries(transpiler PRIVATE
-    scanner
     parser
+    ast
+    symbol_table
     custom_exceptions
+    interpreter
+    scanner
 )

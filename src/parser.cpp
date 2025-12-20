@@ -1,38 +1,44 @@
 #include "parser.hpp"
 
-Analyzer::Analyzer(const std::vector<Token>& tokens) 
+SemanticParser::SemanticParser(const std::vector<Token>& tokens) 
     : tokens_(tokens), pos_(0) {}
 
 
-void Analyzer::parse() {
-    for_loop();
+std::unique_ptr<Stmt> SemanticParser::parse() {
+    auto stmt = forLoop();
     
     if (!check(TokenType::END)) {
-        throw ParserError("Ожидался конец ввода, получены лишние токены");
+        throw ParserError(
+            "Ожидался конец ввода, обнаружены лишние токены"
+        );
     }
     
-    std::clog << "Разбор завершён" << std::endl;
+    if (!stmt) {
+        throw ParserError("Пустая программа");
+    }
+    
+    return stmt;
 }
 
-void Analyzer::printVariables() const {
-        std::cout << "\nТаблица переменных:" << std::endl;
-        for (const auto& [name, value] : variables_) {
+void SemanticParser::printVariables() const {
+    std::cout << "\nТаблица переменных:" << std::endl;
+        for (const auto& [name, value] : symbols_.table) {
             std::cout << name << " = " << value << std::endl;
         }
     }
 
-const Token& Analyzer::current() const {
+const Token& SemanticParser::current() const {
     if (pos_ >= tokens_.size()) {
         throw ParserError("Неожиданный конец ввода");
     }
     return tokens_[pos_];
 }
 
-bool Analyzer::check(TokenType type) const {
+bool SemanticParser::check(TokenType type) const {
     return pos_ < tokens_.size() && current().type == type;
 }
 
-void Analyzer::match(TokenType type) {
+void SemanticParser::match(TokenType type) {
     if (!check(type)) {
         throw ParserError("Ожидался токен типа " + 
             std::to_string(static_cast<int>(type)) + ", получен " + 
@@ -41,179 +47,185 @@ void Analyzer::match(TokenType type) {
     pos_++;
 }
 
-int Analyzer::getVariable(const std::string& name) {
-    if (variables_.find(name) == variables_.end()) {
-        ParserError(std::string("Переменная `") + name + "` не инициализирована");
-    }
-    return variables_[name];
-}
-
-void Analyzer::setVariable(const std::string& name, int value) {
-    variables_[name] = value;
-}
-
-void Analyzer::for_loop() {
-    if (check(TokenType::FOR)) {
-        match(TokenType::FOR);
-
-        brace_expr();
-        for_loop();
-        
-        match(TokenType::PRINT);
-
-        match(TokenType::LPAREN);
-        print_expr();
-        match(TokenType::RPAREN);
-
-        for_loop();
-    }
-}
-
-void Analyzer::brace_expr() {
-    match(TokenType::LPAREN);
-    
-    init_expr();
-    match(TokenType::SEMICOLON);
-
-    cond_expr();
-
-    match(TokenType::SEMICOLON);
-
-    incr_decr_expr();
-    
-    match(TokenType::RPAREN);
-
-}
-
-void Analyzer::init_expr() {
+std::unique_ptr<Expr> SemanticParser::operand() {
     if (check(TokenType::VAR)) {
-        assignment();
-        assignment_tail();
+        std::string name = current().lexeme;
+        match(TokenType::VAR);
+        return std::make_unique<VariableExpr>(name);
+    } 
+    else if (check(TokenType::NUM)) {
+        int value = std::stoi(current().lexeme);
+        match(TokenType::NUM);
+        return std::make_unique<NumberExpr>(value);
     }
-    // eps
+    throw ParserError("Ожидался операнд (VAR или NUM)");
 }
 
-void Analyzer::assignment_tail() {
-    if (check(TokenType::COMMA)) {
-        match(TokenType::COMMA);
-        assignment();
-        assignment_tail();
-    }
-    // eps
-}
-
-void Analyzer::assignment() {
+std::unique_ptr<AssignStmt> SemanticParser::assignment() {
     if (!check(TokenType::VAR)) {
-        throw ParserError("Левый операнд должен быть переменной");
+        throw ParserError("Слева от '=' должна быть переменная");
     }
-
+    
     std::string varName = current().lexeme;
     match(TokenType::VAR);
     match(TokenType::ASSIGN);
-    int value = operand();
+    auto value = operand();
     
-    setVariable(varName, value);
+    return std::make_unique<AssignStmt>(varName, std::move(value));
 }
 
-int Analyzer::operand() {
-    if (check(TokenType::VAR)) {
-        std::string varName = current().lexeme;
-
-        match(TokenType::VAR);
-
-        return getVariable(varName);
-    } 
-    else if (check(TokenType::NUM)) {
-        int value = current().value.value_or(0);
-
-        match(TokenType::NUM);
-        
-        return value;
-    } 
-    else {
-        throw ParserError("Ожидался операнд (VAR или NUM)");
+void SemanticParser::assignmentTail(std::vector<std::unique_ptr<Stmt>>& assignments) {
+    while (check(TokenType::COMMA)) {
+        match(TokenType::COMMA);
+        assignments.push_back(assignment());
     }
 }
 
-bool Analyzer::cond_expr() {
-    if (check(TokenType::VAR) || check(TokenType::NUM)) {
-        return simple_cond();
-    }
-    return true; // eps
-}
-
-bool Analyzer::simple_cond() {
+std::unique_ptr<Stmt> SemanticParser::initExpr() {
     if (!check(TokenType::VAR)) {
-        throw ParserError("Левый операнд условия должен быть переменной");
+        return nullptr; // eps
     }
-
-    int left = operand();
-    match(TokenType::COMPAR);
-    int right = operand();
     
-    return left < right;
-}
-
-void Analyzer::incr_decr_expr() {
-    if (check(TokenType::VAR)) {
-        std::string varName = current().lexeme;
-        match(TokenType::VAR);
-        
-        // Проверяем, что переменная инициализирована
-        if (variables_.find(varName) == variables_.end()) {
-            throw ParserError("Переменная '" + varName + "' не инициализирована");
-        }
-        
-        incr_decr_operator(varName);
+    std::vector<std::unique_ptr<Stmt>> assignments;
+    assignments.push_back(assignment());
+    assignmentTail(assignments);
+    
+    if (assignments.size() == 1) {
+        return std::move(assignments[0]);
     }
-    // eps
+    
+    auto block = std::make_unique<BlockStmt>();
+    block->stmts = std::move(assignments);
+
+    return block;
 }
 
-void Analyzer::incr_decr_operator(const std::string& varName) {
+std::unique_ptr<Expr> SemanticParser::simpleCond() {
+    auto left = operand();
+
+    std::string op = current().lexeme;
+    match(TokenType::COMPAR);
+
+    auto right = operand();
+    
+    return std::make_unique<CompareExpr>(
+        op, std::move(left), std::move(right)
+    );
+}
+
+std::unique_ptr<Expr> SemanticParser::condExpr() {
+    if (check(TokenType::VAR) || check(TokenType::NUM)) {
+        return simpleCond();
+    }
+    return nullptr; // eps
+}
+
+IncDecType SemanticParser::incrDecrOperator() {
     if (check(TokenType::INCR)) {
         match(TokenType::INCR);
-        variables_[varName]++;
+        return IncDecType::Inc;
     } 
     else if (check(TokenType::DECR)) {
         match(TokenType::DECR);
-        variables_[varName]--;
-    } 
-    else {
-        throw ParserError("Ожидался оператор ++ или --");
+        return IncDecType::Dec;
     }
+    throw ParserError("Ожидался оператор ++ или --");
 }
 
-void Analyzer::print_expr() {
-    std::string varName = current().lexeme;
-    
+std::unique_ptr<Stmt> SemanticParser::incrDecrExpr() {
     if (check(TokenType::VAR)) {
+        std::string varName = current().lexeme;
+        match(TokenType::VAR);
+        IncDecType kind = incrDecrOperator();
+        
+        return std::make_unique<IncDecStmt>(varName, kind);
+    }
+    return nullptr; // eps
+}
+
+std::unique_ptr<Stmt> SemanticParser::printExpr() {
+    if (check(TokenType::VAR)) {
+        std::string varName = current().lexeme;
         match(TokenType::VAR);
         
-        if (variables_.find(varName) == variables_.end()) {
-            throw ParserError("Переменная '" + varName + "' не инициализирована");
-        }
-        
-        int value = variables_[varName];
-        
         if (check(TokenType::INCR) || check(TokenType::DECR)) {
-            print_tail(varName);
+            IncDecType kind = incrDecrOperator();
+            
+            auto block = std::make_unique<BlockStmt>();
+
+            block->stmts.push_back(
+                std::make_unique<PrintStmt>(
+                    std::make_unique<VariableExpr>(varName)
+                )
+            );
+
+            block->stmts.push_back(
+                std::make_unique<IncDecStmt>(varName, kind)
+            );
+
+            return block;
         }
-    } 
-    else if (check(TokenType::NUM)) {
-        int value = current().value.value_or(0);
-        match(TokenType::NUM);
+        
+        return std::make_unique<PrintStmt>(
+            std::make_unique<VariableExpr>(varName)
+        );
     } 
     else {
-        throw ParserError("Ожидался операнд в print");
+        auto expr = operand();
+        return std::make_unique<PrintStmt>(std::move(expr));
     }
 }
 
-void Analyzer::print_tail(const std::string& varName) {
-    if (check(TokenType::INCR)) {
-        match(TokenType::INCR);
-        variables_[varName]++;
-    } else if (check(TokenType::DECR)) {
-        match(TokenType::DECR);
-        variables_[varName]--;
+void SemanticParser::braceExpr(
+    std::unique_ptr<Stmt>& init,
+    std::unique_ptr<Expr>& cond,
+    std::unique_ptr<Stmt>& incr
+) {
+    match(TokenType::LPAREN);
+    
+    init = initExpr();
+    match(TokenType::SEMICOLON);
+    
+    cond = condExpr();
+    match(TokenType::SEMICOLON);
+    
+    incr = incrDecrExpr();
+    match(TokenType::RPAREN);
+}
+
+std::unique_ptr<Stmt> SemanticParser::forLoopImpl() {
+    if (!check(TokenType::FOR)) {
+        return nullptr; // eps
     }
+    
+    match(TokenType::FOR);
+    
+    std::unique_ptr<Stmt> init;
+    std::unique_ptr<Expr> cond;
+    std::unique_ptr<Stmt> incr;
+    
+    braceExpr(init, cond, incr);
+    
+    auto body = std::make_unique<BlockStmt>();
+    
+    auto nestedLoop = forLoopImpl();
+    if (nestedLoop) {
+        body->stmts.push_back(std::move(nestedLoop));
+    }
+    
+    match(TokenType::PRINT);
+    match(TokenType::LPAREN);
+    body->stmts.push_back(printExpr());
+    match(TokenType::RPAREN);
+    
+    return std::make_unique<ForStmt>(
+        std::move(init),
+        std::move(cond),
+        std::move(incr),
+        std::move(body)
+    );
+}
+
+std::unique_ptr<Stmt> SemanticParser::forLoop() {
+    return forLoopImpl();
 }
