@@ -223,7 +223,7 @@ std::unique_ptr<Stmt> SemanticParser::forLoopImpl() {
     }
 
     if (check(TokenType::PRINT)) {
-        throw SemanticError("Возможен только один 'print'");
+        throw ParserError("Возможен только один 'print'");
     }
     
     return std::make_unique<ForStmt>(
