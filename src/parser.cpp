@@ -215,11 +215,15 @@ std::unique_ptr<Stmt> SemanticParser::forLoopImpl() {
         body->stmts.push_back(std::move(nestedLoop));
     }
     
-    while (check(TokenType::PRINT)) {
+    if (check(TokenType::PRINT)) {
         match(TokenType::PRINT);
         match(TokenType::LPAREN);
         body->stmts.push_back(printExpr());
         match(TokenType::RPAREN);
+    }
+
+    if (check(TokenType::PRINT)) {
+        throw SemanticError("Возможен только один 'print'");
     }
     
     return std::make_unique<ForStmt>(

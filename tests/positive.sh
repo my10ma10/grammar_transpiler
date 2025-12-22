@@ -22,19 +22,19 @@ rm input.txt
 echo "\n======================="
 
 # 3
-echo "Ввод: for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(i) print(j)"
+echo "Ввод: for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(i)"
 ./build/src/transpiler << 'EOF'
 2
-for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(i) print(j)
+for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(i)
 EOF
 
 echo "\n======================="
 
 # 4
-echo "Ввод: for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(i) print()"
+echo "Ввод: for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(10)"
 ./build/src/transpiler << 'EOF'
 2
-for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(i) print()
+for (i = 0; i < 10; i++) for (j = 0; j < i; j++) print(10)
 EOF
 
 echo "\n======================="
